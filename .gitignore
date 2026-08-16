@@ -1,0 +1,15 @@
+# Environment variables — never commit these
+.env
+
+# Dependencies
+node_modules/
+
+# Data files (contain user data)
+data/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/

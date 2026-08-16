@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nimbus CRM — Guide agent</title>
+<style>
+  :root{
+    --ink:#12151c; --paper:#f6f4ee; --panel:#fff; --line:#e3e0d6;
+    --muted:#6b6f76; --beacon:#c8792e; --beacon-glow:rgba(200,121,46,.35); --ok:#2f7d5a;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Inter",Segoe UI,sans-serif;background:var(--paper);color:var(--ink);}
+  .app-shell{max-width:960px;margin:0 auto;padding:32px 24px 120px;}
+  .app-topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+  .app-brand{font-weight:700;font-size:15px;}
+  .app-brand span{color:var(--beacon);}
+  .tabs{display:flex;gap:8px;margin-bottom:24px;}
+  .tab{padding:8px 14px;border-radius:20px;border:1px solid var(--line);font-size:13px;font-weight:600;cursor:pointer;background:transparent;}
+  .tab.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:28px;}
+  .card h1{font-size:20px;margin:0 0 6px;}
+  .card p.sub{color:var(--muted);font-size:13px;margin:0 0 26px;}
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:6px;}
+  .field input,.field select{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:7px;font-size:14px;background:#fdfcfa;color:var(--ink);}
+  .field input:focus,.field select:focus{outline:none;border-color:var(--beacon);box-shadow:0 0 0 3px var(--beacon-glow);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .field.is-target input,.field.is-target select{border-color:var(--beacon);}
+  .btn-primary{background:var(--ink);color:#fff;border:none;padding:12px 22px;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;}
+  .btn-ghost{background:transparent;border:1px solid var(--line);padding:12px 20px;border-radius:7px;font-size:14px;font-weight:600;cursor:pointer;}
+
+  .peazy-spotlight{position:absolute;border-radius:9px;box-shadow:0 0 0 4px var(--beacon),0 0 0 9999px rgba(18,21,28,.45);pointer-events:none;transition:all .35s cubic-bezier(.4,0,.2,1);z-index:60;}
+  .peazy-widget{position:fixed;right:24px;bottom:24px;width:340px;background:var(--ink);color:#f3f1ea;border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:70;overflow:hidden;}
+  .peazy-head{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08);}
+  .peazy-orb{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f0a860,var(--beacon));flex-shrink:0;}
+  .peazy-head .name{font-size:13px;font-weight:700;}
+  .peazy-head .role{font-size:11px;color:#a9a79c;}
+  .peazy-close{margin-left:auto;background:none;border:none;color:#a9a79c;font-size:16px;cursor:pointer;}
+  .peazy-body{padding:16px;}
+  .peazy-step-label{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--beacon);font-weight:700;margin-bottom:6px;}
+  .peazy-text{font-size:13.5px;line-height:1.55;min-height:54px;}
+  .peazy-text.thinking{color:#a9a79c;font-style:italic;}
+  .peazy-progress{display:flex;gap:5px;margin:14px 0 4px;}
+  .peazy-progress i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.12);}
+  .peazy-progress i.done{background:var(--beacon);}
+  .peazy-actions{display:flex;gap:8px;margin-top:14px;}
+  .peazy-btn{flex:1;padding:9px 10px;border-radius:7px;font-size:12.5px;font-weight:600;cursor:pointer;border:none;}
+  .peazy-btn.primary{background:var(--beacon);color:#1c1200;}
+  .peazy-btn.ghost{background:rgba(255,255,255,.08);color:#f3f1ea;}
+  .peazy-btn:disabled{opacity:.45;cursor:default;}
+  .peazy-launcher{position:fixed;right:24px;bottom:24px;width:52px;height:52px;border-radius:50%;background:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.3);display:none;align-items:center;justify-content:center;cursor:pointer;z-index:70;}
+
+  .accounts-list{display:flex;flex-direction:column;gap:10px;}
+  .account-row{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:8px;font-size:13px;}
+  .account-row button{font-size:12px;padding:6px 12px;}
+  .brief-box{margin-top:16px;padding:14px;background:#faf8f2;border:1px solid var(--line);border-radius:8px;font-size:13px;line-height:1.6;white-space:pre-wrap;}
+  .warn{background:#fdf3e7;border:1px solid #f0d6ad;color:#8a5a12;padding:12px 14px;border-radius:8px;font-size:13px;}
+  .hidden{display:none;}
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+  <div class="app-topbar">
+    <div class="app-brand">Nimbus <span>CRM</span></div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-view="invoice">Invoice flow (guide widget)</button>
+    <button class="tab" data-view="accounts">Account intelligence (real CRM data)</button>
+  </div>
+
+  <div id="view-invoice">
+    <div class="card">
+      <h1>Create a new invoice</h1>
+      <p class="sub">The widget below is calling a real backend at <code>/api/agent/assist</code>, which calls Claude server-side.</p>
+
+      <div class="field" id="f-client"><label>Client name</label><input type="text" id="in-client" placeholder="Acme Manufacturing Co."></div>
+      <div class="row2">
+        <div class="field" id="f-amount"><label>Amount</label><input type="text" id="in-amount" placeholder="$0.00"></div>
+        <div class="field" id="f-due"><label>Due date</label><input type="text" id="in-due" placeholder="MM/DD/YYYY"></div>
+      </div>
+      <div class="field" id="f-terms">
+        <label>Payment terms</label>
+        <select id="in-terms"><option value="">Select terms…</option><option>Net 15</option><option>Net 30</option><option>Net 60</option><option>Due on receipt</option></select>
+      </div>
+      <div id="f-submit" style="display:inline-block;"><button class="btn-primary" id="in-submit">Create invoice</button></div>
+    </div>
+  </div>
+
+  <div id="view-accounts" class="hidden">
+    <div class="card">
+      <h1>Connected accounts</h1>
+      <p class="sub">Pulls live contacts from HubSpot's real API, then asks the agent to draft a next-action brief from the actual data.</p>
+      <div id="accountsWarn" class="warn hidden">HubSpot isn't connected yet. Add <code>HUBSPOT_PRIVATE_APP_TOKEN</code> to your <code>.env</code> and restart the server.</div>
+      <div id="accountsList" class="accounts-list"></div>
+      <div id="briefBox" class="brief-box hidden"></div>
+    </div>
+  </div>
+</div>
+
+<div class="peazy-launcher" id="launcher"><div class="peazy-orb"></div></div>
+<div class="peazy-widget" id="widget">
+  <div class="peazy-head">
+    <div class="peazy-orb"></div>
+    <div><div class="name">Guide</div><div class="role">walking you through invoicing</div></div>
+    <button class="peazy-close" id="closeBtn">✕</button>
+  </div>
+  <div class="peazy-body">
+    <div class="peazy-step-label" id="stepLabel">Loading flow…</div>
+    <div class="peazy-text" id="stepText"></div>
+    <div class="peazy-progress" id="progress"></div>
+    <div class="peazy-actions">
+      <button class="peazy-btn ghost" id="stuckBtn">I'm stuck</button>
+      <button class="peazy-btn primary" id="nextBtn">Next step</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const USER_ID = 'demo-user-1';
+const FLOW_ID = 'invoice-create';
+let flow = null;
+let step = 0;
+let spotlightEl = null;
+
+const widget = document.getElementById('widget');
+const launcher = document.getElementById('launcher');
+const stepText = document.getElementById('stepText');
+const stepLabel = document.getElementById('stepLabel');
+const progressEl = document.getElementById('progress');
+const nextBtn = document.getElementById('nextBtn');
+const stuckBtn = document.getElementById('stuckBtn');
+
+async function loadFlow(){
+  const res = await fetch(`/api/flows/${FLOW_ID}`);
+  flow = await res.json();
+  renderStep();
+}
+
+function buildProgress(){
+  progressEl.innerHTML = '';
+  flow.steps.forEach((_, i) => {
+    const bar = document.createElement('i');
+    if(i <= step) bar.classList.add('done');
+    progressEl.appendChild(bar);
+  });
+}
+
+function clearTargets(){
+  document.querySelectorAll('.field.is-target').forEach(el => el.classList.remove('is-target'));
+  if(spotlightEl){ spotlightEl.remove(); spotlightEl = null; }
+}
+
+function paintSpotlight(target){
+  const rect = target.getBoundingClientRect();
+  const pad = 8;
+  spotlightEl = document.createElement('div');
+  spotlightEl.className = 'peazy-spotlight';
+  spotlightEl.style.left = (rect.left + window.scrollX - pad) + 'px';
+  spotlightEl.style.top = (rect.top + window.scrollY - pad) + 'px';
+  spotlightEl.style.width = (rect.width + pad*2) + 'px';
+  spotlightEl.style.height = (rect.height + pad*2) + 'px';
+  document.body.appendChild(spotlightEl);
+}
+
+function logEvent(type, field){
+  fetch('/api/events', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ userId: USER_ID, flowId: FLOW_ID, stepIndex: step, type, field })
+  }).catch(() => {});
+}
+
+function renderStep(){
+  clearTargets();
+  const s = flow.steps[step];
+  const targetEl = document.querySelector(s.selector);
+  if(targetEl){
+    targetEl.classList.add('is-target');
+    targetEl.scrollIntoView({behavior:'smooth', block:'center'});
+    setTimeout(() => paintSpotlight(targetEl), 250);
+  }
+  stepText.classList.remove('thinking');
+  stepText.textContent = s.instructions;
+  stepLabel.textContent = `Step ${step+1} of ${flow.steps.length}`;
+  nextBtn.textContent = step === flow.steps.length - 1 ? 'Finish' : 'Next step';
+  buildProgress();
+  logEvent('view', s.field);
+}
+
+nextBtn.addEventListener('click', () => {
+  if(step === flow.steps.length - 1){
+    logEvent('complete', null);
+    clearTargets();
+    widget.style.display = 'none';
+    launcher.style.display = 'flex';
+    return;
+  }
+  step++;
+  renderStep();
+});
+
+document.getElementById('closeBtn').addEventListener('click', () => {
+  clearTargets(); widget.style.display = 'none'; launcher.style.display = 'flex';
+});
+launcher.addEventListener('click', () => {
+  launcher.style.display = 'none'; widget.style.display = 'block'; renderStep();
+});
+
+stuckBtn.addEventListener('click', async () => {
+  const s = flow.steps[step];
+  const currentValue = s.field ? document.getElementById(s.field).value : null;
+  stepText.classList.add('thinking');
+  stepText.textContent = 'Thinking about the best way to explain this…';
+  stuckBtn.disabled = true; nextBtn.disabled = true;
+  try{
+    const res = await fetch('/api/agent/assist', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ flowId: FLOW_ID, stepIndex: step, currentValue, userId: USER_ID })
+    });
+    const data = await res.json();
+    stepText.classList.remove('thinking');
+    stepText.textContent = data.text || data.error || 'No response from agent.';
+  } catch(err){
+    stepText.classList.remove('thinking');
+    stepText.textContent = 'Could not reach the agent backend. Is the server running?';
+  } finally {
+    stuckBtn.disabled = false; nextBtn.disabled = false;
+  }
+});
+
+window.addEventListener('resize', () => {
+  if(spotlightEl && flow){
+    const s = flow.steps[step];
+    const targetEl = document.querySelector(s.selector);
+    if(targetEl) paintSpotlight(targetEl);
+  }
+});
+
+// ---- Tabs ----
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const view = tab.dataset.view;
+    document.getElementById('view-invoice').classList.toggle('hidden', view !== 'invoice');
+    document.getElementById('view-accounts').classList.toggle('hidden', view !== 'accounts');
+    widget.style.display = view === 'invoice' ? 'block' : 'none';
+    launcher.style.display = 'none';
+    if(view === 'accounts') loadAccounts();
+  });
+});
+
+// ---- Account intelligence (real HubSpot data) ----
+async function loadAccounts(){
+  const list = document.getElementById('accountsList');
+  const warn = document.getElementById('accountsWarn');
+  list.innerHTML = '<p style="color:var(--muted);font-size:13px;">Loading contacts…</p>';
+  warn.classList.add('hidden');
+  try{
+    const res = await fetch('/api/connectors/hubspot/contacts?limit=10');
+    if(res.status === 400){
+      warn.classList.remove('hidden');
+      list.innerHTML = '';
+      return;
+    }
+    const contacts = await res.json();
+    if(!contacts.length){
+      list.innerHTML = '<p style="color:var(--muted);font-size:13px;">No contacts found in this HubSpot account.</p>';
+      return;
+    }
+    list.innerHTML = '';
+    contacts.forEach(c => {
+      const row = document.createElement('div');
+      row.className = 'account-row';
+      const name = `${c.properties.firstname || ''} ${c.properties.lastname || ''}`.trim() || c.properties.email || c.id;
+      row.innerHTML = `<span>${name} <span style="color:var(--muted);">— ${c.properties.lifecyclestage || 'no stage'}</span></span>`;
+      const btn = document.createElement('button');
+      btn.className = 'btn-ghost';
+      btn.textContent = 'Generate brief';
+      btn.addEventListener('click', () => generateBrief(c.id));
+      row.appendChild(btn);
+      list.appendChild(row);
+    });
+  } catch(err){
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px;">Could not reach the backend.</p>';
+  }
+}
+
+async function generateBrief(contactId){
+  const box = document.getElementById('briefBox');
+  box.classList.remove('hidden');
+  box.textContent = 'Reading account and drafting a brief…';
+  try{
+    const res = await fetch(`/api/connectors/hubspot/contacts/${contactId}/brief`);
+    const data = await res.json();
+    box.textContent = data.brief || data.error || 'No brief returned.';
+  } catch(err){
+    box.textContent = 'Could not reach the backend.';
+  }
+}
+
+loadFlow();
+</script>
+</body>
+</html>

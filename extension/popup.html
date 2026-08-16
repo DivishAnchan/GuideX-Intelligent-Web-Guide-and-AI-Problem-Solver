@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Guide Agent</title>
+  <style>
+    :root {
+      --ink: #12151c; --beacon: #c8792e; --line: #e3e0d6; --muted: #6b6f76;
+      --paper: #f6f4ee; --ok: #2f7d5a; --solve: #5b3fc8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 320px;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", Segoe UI, sans-serif;
+      font-size: 13px; color: var(--ink); background: var(--paper);
+    }
+    .head {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px 16px; background: var(--ink); color: #f3f1ea;
+    }
+    .orb {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f0a860, var(--beacon));
+      flex-shrink: 0;
+    }
+    .name  { font-weight: 700; font-size: 13px; }
+    .role  { font-size: 11px; color: #a9a79c; }
+    .body  { padding: 14px; }
+
+    .url-bar {
+      display: flex; align-items: center; gap: 8px;
+      background: #fff; border: 1px solid var(--line);
+      border-radius: 8px; padding: 8px 10px; margin-bottom: 12px;
+    }
+    .url-dot  { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+    .url-text { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Mode tabs */
+    .mode-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+    .mode-tab {
+      flex: 1; padding: 8px; border-radius: 8px;
+      border: 1px solid var(--line); font-size: 12px; font-weight: 600;
+      cursor: pointer; background: #fff; color: var(--muted); text-align: center;
+    }
+    .mode-tab.active-guide { background: var(--beacon); color: #1c1200; border-color: var(--beacon); }
+    .mode-tab.active-solve { background: var(--solve); color: #fff; border-color: var(--solve); }
+
+    .state { display: none; }
+    .state.active { display: block; }
+
+    /* Loading */
+    #state-loading { text-align: center; padding: 20px 0; color: var(--muted); font-size: 12px; }
+    .spinner {
+      width: 22px; height: 22px; border: 3px solid var(--line);
+      border-top-color: var(--beacon); border-radius: 50%;
+      animation: spin .7s linear infinite; margin: 0 auto 10px;
+    }
+    .spinner.purple { border-top-color: var(--solve); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Offline */
+    #state-offline { text-align: center; padding: 16px 0; }
+    #state-offline .off-title { font-weight: 700; margin-bottom: 6px; }
+    #state-offline .off-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    code { background: #eee; padding: 1px 4px; border-radius: 3px; font-size: 11px; }
+
+    /* Guide states */
+    #state-found .flow-name { font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    #state-found .flow-meta { font-size: 11px; color: var(--muted); margin-bottom: 14px; }
+    #state-notfound .msg { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    #state-notfound .sub { font-size: 11px; color: var(--muted); margin-bottom: 14px; line-height: 1.5; }
+    #state-review .rev-sub { font-size: 11px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+    #state-review .step-list { max-height: 160px; overflow-y: auto; margin-bottom: 10px; }
+    .step-pill {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 7px 10px; background: #fff; border: 1px solid var(--line);
+      border-radius: 7px; margin-bottom: 5px; font-size: 12px;
+    }
+    .step-num {
+      width: 18px; height: 18px; border-radius: 50%;
+      background: var(--beacon); color: #1c1200;
+      font-size: 10px; font-weight: 700; display: flex;
+      align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px;
+    }
+    .step-info .step-label { font-weight: 600; }
+    .step-info .step-inst  { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    #state-generating { text-align: center; padding: 24px 0; }
+    #state-generating .gen-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    #state-generating .gen-sub   { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+    /* Solve state */
+    #state-solve { }
+    #state-solve .solve-intro {
+      font-size: 12px; color: var(--muted); margin-bottom: 12px; line-height: 1.5;
+    }
+    #state-solving { text-align: center; padding: 24px 0; }
+    #state-solving .solving-title { font-weight: 700; font-size: 14px; margin-bottom: 6px; }
+    #state-solving .solving-sub { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+    /* Buttons */
+    .btn {
+      width: 100%; padding: 10px; border-radius: 8px; border: none;
+      font-size: 13px; font-weight: 700; cursor: pointer;
+      background: var(--beacon); color: #1c1200; margin-bottom: 8px;
+    }
+    .btn.purple { background: var(--solve); color: #fff; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn.ghost {
+      background: #fff; color: var(--ink);
+      border: 1px solid var(--line); font-weight: 600;
+    }
+    .btn.ghost.small { font-size: 11px; padding: 7px; }
+
+    #statusMsg, #statusMsg2, #reviewMsg {
+      font-size: 11px; text-align: center; min-height: 16px; margin-top: 4px;
+    }
+    .ok  { color: var(--ok); }
+    .err { color: #b0300a; }
+  </style>
+</head>
+<body>
+
+<div class="head">
+  <div class="orb"></div>
+  <div>
+    <div class="name">Guide Agent</div>
+    <div class="role" id="headRole">detecting page…</div>
+  </div>
+</div>
+
+<div class="body">
+  <div class="url-bar">
+    <div class="url-dot" id="urlDot"></div>
+    <div class="url-text" id="urlText">…</div>
+  </div>
+
+  <!-- Mode switcher -->
+  <div class="mode-tabs">
+    <div class="mode-tab active-guide" id="tabGuide">🗺 Guide mode</div>
+    <div class="mode-tab" id="tabSolve">Solve mode</div>
+  </div>
+
+  <!-- ── GUIDE MODE STATES ── -->
+  <div class="state active" id="state-loading">
+    <div class="spinner"></div>
+    Checking for a guide…
+  </div>
+
+  <div class="state" id="state-offline">
+    <div class="off-title">Server not running</div>
+    <div class="off-sub">Open a terminal in the project folder and run:<br><br>
+      <code>npm start</code><br><br>Then click the icon again.</div>
+  </div>
+
+  <div class="state" id="state-found">
+    <div class="flow-name" id="foundName"></div>
+    <div class="flow-meta" id="foundMeta"></div>
+    <button class="btn" id="btnStart">▶ Start guide</button>
+    <button class="btn ghost small" id="btnRegenerate">↺ Re-generate guide for this page</button>
+    <div id="statusMsg"></div>
+  </div>
+
+  <div class="state" id="state-notfound">
+    <div class="msg">No guide for this page yet</div>
+    <div class="sub">Let AI scan this page and automatically create a step-by-step guide for you.</div>
+    <button class="btn" id="btnAutoGenerate">✨ Auto-generate guide with AI</button>
+    <div id="statusMsg2" style="font-size:11px;text-align:center;min-height:16px;margin-top:4px;"></div>
+  </div>
+
+  <div class="state" id="state-generating">
+    <div class="spinner"></div>
+    <div class="gen-title">AI is scanning the page…</div>
+    <div class="gen-sub">Building your step-by-step guide. Takes a few seconds.</div>
+  </div>
+
+  <div class="state" id="state-review">
+    <div style="font-weight:700;font-size:14px;margin-bottom:4px">✓ Guide ready</div>
+    <div class="rev-sub">AI found these steps. Start or regenerate.</div>
+    <div class="step-list" id="stepList"></div>
+    <button class="btn" id="btnStartGenerated">▶ Start guide</button>
+    <button class="btn ghost small" id="btnRegenerate2">↺ Regenerate</button>
+    <div id="reviewMsg"></div>
+  </div>
+
+  <!-- ── SOLVE MODE STATE ── -->
+  <div class="state" id="state-solve">
+    <div class="solve-intro">
+      AI will read this page, detect any problem or question, and give you a complete solution.
+      Works on LeetCode, HackerRank, math problems, quizzes, and more.
+    </div>
+    <button class="btn purple" id="btnSolve">🧠 Detect &amp; solve problem</button>
+    <div id="solveMsg" style="font-size:11px;text-align:center;min-height:16px;margin-top:4px;"></div>
+  </div>
+
+  <div class="state" id="state-solving">
+    <div class="spinner purple"></div>
+    <div class="solving-title">Reading the problem…</div>
+    <div class="solving-sub">AI is analysing the page and generating a solution.</div>
+  </div>
+
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>

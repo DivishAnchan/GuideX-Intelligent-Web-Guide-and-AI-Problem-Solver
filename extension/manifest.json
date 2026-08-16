@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Guide Agent",
+  "version": "0.1.0",
+  "description": "In-product AI guide — connects to your local guide-agent server.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["http://localhost:3000/*", "https://*/*", "http://*/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Guide Agent"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*/*", "http://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
